@@ -1,0 +1,124 @@
+#include <iostream>
+#include <cstdlib>
+#include <memory>
+#include <vector>
+#include "Common.hpp"
+
+
+using namespace std;
+
+Token currentToken;
+Token nextToken;
+
+extern Token getNextTokenFromLexer();
+
+void advance() {
+    currentToken = nextToken;
+    nextToken = getNextTokenFromLexer();
+}
+void match(TokenType expectedType) {
+    if (currentToken.type == expectedType) {
+        advance();
+    } else {
+        cerr <<"Syntax Error on line" << currentToken.line
+             <<": Unexpected Token '" << currentToken.lexeme <<"'";
+        exit(1);
+   }
+}
+enum Precedence {
+    PREC_NONE,
+    PREC_ASSIGNMENT,
+    PREC_TERM,
+    PREC_FACTOR,
+    PREC_PRIMARY
+};    
+Precedence get_token_precedence(TokenType type) {
+    if (type == TOKEN_ASSIGN_OP) {
+        return PREC_ASSIGNMENT;
+    } else if (type == TOKEN_ADDITION || type ==TOKEN_SUBTRACTION) {
+        return PREC_TERM;
+    } else if (type == TOKEN_MULTIPLICATION || type == TOKEN_DIVISION) {
+        return PREC_FACTOR;
+    } else {
+        return PREC_NONE;
+    }
+}
+unique_ptr<ASTNode> parse_expression(Precedence minimum_binding_power);
+
+unique_ptr<ASTNode> parse_primary() {
+    if (currentToken.type == TOKEN_NUMBER) {
+        string val = currentToken.lexeme;
+        advance();
+        return make_unique<LiteralNode>(val);
+    }    
+    if(currentToken.type == TOKEN_IDENTIFIER) {
+        string val = currentToken.lexeme;
+        advance();
+        return make_unique<VariableAccessNode>(val);
+    }
+    if(currentToken.type == TOKEN_LEFT_PARENTHESIS) {
+        match(TOKEN_LEFT_PARENTHESIS);
+        auto expr = parse_expression(PREC_NONE);
+        match(TOKEN_RIGHT_PARENTHESIS);
+        return expr;
+    }
+    cerr << "Syntax Error on Line" <<currentToken.line
+         << "Expected Number, Identifier, or Left Parenthesis"<< currentToken.lexeme <<"'"<< endl;
+         exit(1);
+}
+unique_ptr<ASTNode> parse_expression(Precedence minimum_binding_power) {
+    auto left = parse_primary();
+    while(minimum_binding_power < get_token_precedence(currentToken.type)) {
+        Token op_token = currentToken;
+        advance();
+        Precedence op_precedence = get_token_precedence(op_token.type);
+        auto right = parse_expression(op_precedence);
+        left = make_unique<BinaryOpNode>(op_token.lexeme, move(left), move(right));
+    }
+    return left;
+}
+unique_ptr<ASTNode> parse_statement() {
+    if (currentToken.type == TOKEN_KEYWORD && string(currentToken.lexeme) == "int") {
+        string type = currentToken.lexeme;
+        advance();
+        string name = currentToken.lexeme;
+        match(TOKEN_IDENTIFIER);
+        unique_ptr<ASTNode> init = nullptr;
+        if (currentToken.type == TOKEN_ASSIGN_OP) {
+            advance();
+            init = parse_expression(PREC_NONE);
+        }
+        match(TOKEN_SEMICOLON);
+        // type, name, move(init); from Common.hpp
+        return make_unique<VarDeclNode>(type, name, move(init));
+    }
+    if (currentToken.type == TOKEN_KEYWORD && string(currentToken.lexeme) == "return") {
+        advance();
+        auto expr = parse_expression(PREC_NONE);
+        match(TOKEN_SEMICOLON);
+        return make_unique<ReturnNode>(move(expr));
+    }
+    auto expr = parse_expression(PREC_NONE);
+    match(TOKEN_SEMICOLON);
+    return expr;
+}
+unique_ptr<BlockNode> parse_program() {
+    auto root = make_unique<BlockNode>();
+    while (currentToken.type != TOKEN_EOF) {
+        root ->statements.push_back(parse_statement());
+    }
+    return root;
+}                             
+
+
+
+
+int main() {
+    initLexer("int x = 2 + 3 + 4;
+    return x;
+    advance();
+    advance();
+    auto ast = parse_program();
+    cout << "Parsed " << ast->statements.size() << " statements successfully!" << endl;
+    return 0;
+}
