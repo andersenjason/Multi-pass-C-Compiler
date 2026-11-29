@@ -1,4 +1,10 @@
-lexer
-compiler
-a.out
 *.o
+*.obj
+*.out
+*.exe
+*.app
+/build/
+/bin/
+.vscode/
+.idea/
+.DS_Store
