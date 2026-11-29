@@ -1,4 +1,5 @@
 #include <iostream>
+#include <sstream>
 #include <fstream>
 #include <string>
 #include <cctype>
@@ -115,22 +116,29 @@ void process_line(const std::string& line) {
         }
     }
 }
+static size_t current_token_idx = 0;
 
-
-        std::string line;
-        while (std::getline(file, line)) {
-            process_line(line);
-            line_number++;
-        }
-    } else {
-        process_line("int x = 10; if (x >= 5) { x++; } // comment");
+void initLexer(const std::string& source) {
+    token_stream.clear();
+    current_token_idx = 0;
+    
+    // Feed the source string line-by-line into your existing processLine()
+    std::istringstream stream(source);
+    std::string line;
+    while (std::getline(stream, line)) {
+        process_line(line);
     }
-
-    token_stream.push_back({ TOKEN_EOF_TOKEN, "EOF" });
-
-    for (const auto& t : token_stream) {
-        std::cout << "Token(" << t.type << ", \"" << t.lexeme << "\")\n";
-    }
-    return 0;
+    token_stream.push_back({ TOKEN_EOF, "EOF", 0 });
 }
+
+Token getNextTokenFromLexer() {
+    if (current_token_idx < token_stream.size()) {
+        return token_stream[current_token_idx++];
+    }
+    return { TOKEN_EOF, "EOF", 0 };
+}
+
+
+    
+
 

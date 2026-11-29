@@ -5,8 +5,7 @@
 #include <vector>
 
 
-void initLexer(const std::strings& source)
-Token getNextTokenFromLexer()
+
 
 enum TokenType {
     TOKEN_EOF = 0,
@@ -50,22 +49,24 @@ enum TokenType {
     TOKEN_QUESTION, 
     TOKEN_COLON, 
     TOKEN_ELIPSIS,
-`   TOKEN_STRING
+    TOKEN_STRING,
 };
 
 
 
 struct Token {
     TokenType type;
-    const char* lexeme;
-    int line;
+    std::string lexeme;
+    int line = 0;
 };
+void initLexer(const std::string& source);
+Token getNextTokenFromLexer();
 
 struct ASTNode {
     virtual ~ASTNode() = default;
 };
-struct StatementNode : ASTNode {}
-struct ExpressionNode : ASTNode {}   
+struct StatementNode : ASTNode {};
+struct ExpressionNode : ASTNode {};   
 struct LiteralNode : ASTNode {
     std::string value;
     LiteralNode(std::string val) : value(val) {}

@@ -114,8 +114,7 @@ unique_ptr<BlockNode> parse_program() {
 
 
 int main() {
-    initLexer("int x = 2 + 3 + 4;
-    return x;
+    initLexer("int x = 2 + 3 + 4;\nreturn x;");
     advance();
     advance();
     auto ast = parse_program();
