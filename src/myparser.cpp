@@ -3,6 +3,7 @@
 #include <memory>
 #include <vector>
 #include "Common.hpp"
+#include <unordered_map>
 
 
 using namespace std;
@@ -25,6 +26,8 @@ void match(TokenType expectedType) {
         exit(1);
    }
 }
+std::unordered_map<std::string, std::string> symbolTable;
+
 enum Precedence {
     PREC_NONE,
     PREC_ASSIGNMENT,
@@ -83,6 +86,7 @@ unique_ptr<ASTNode> parse_statement() {
         advance();
         string name = currentToken.lexeme;
         match(TOKEN_IDENTIFIER);
+        symbolTable[name] = "int";
         unique_ptr<ASTNode> init = nullptr;
         if (currentToken.type == TOKEN_ASSIGN_OP) {
             advance();
@@ -110,7 +114,12 @@ unique_ptr<BlockNode> parse_program() {
     return root;
 }                             
 
-
+void printSymbolTable() {
+    std::cout << "\n=== SYMBOL TABLE ===\n";
+    for (const auto& [name, type] : symbolTable) {
+        std::cout << " " << name << " : " << type << "\n";
+    }
+}        
 
 
 int main() {
@@ -119,5 +128,7 @@ int main() {
     advance();
     auto ast = parse_program();
     cout << "Parsed " << ast->statements.size() << " statements successfully!" << endl;
+    ast -> print();
+    printSymbolTable();
     return 0;
 }
