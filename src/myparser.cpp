@@ -26,7 +26,7 @@ void match(TokenType expectedType) {
         exit(1);
    }
 }
-std::unordered_map<std::string, std::string> symbolTable;
+symbolTable symTable;
 
 enum Precedence {
     PREC_NONE,
@@ -52,7 +52,7 @@ unique_ptr<ASTNode> parse_primary() {
     if (currentToken.type == TOKEN_NUMBER) {
         string val = currentToken.lexeme;
         advance();
-        return make_unique<LiteralNode>(val);
+        return make_unique<LiteralNode>(val, "int");
     }    
     if(currentToken.type == TOKEN_IDENTIFIER) {
         string val = currentToken.lexeme;
@@ -86,7 +86,6 @@ unique_ptr<ASTNode> parse_statement() {
         advance();
         string name = currentToken.lexeme;
         match(TOKEN_IDENTIFIER);
-        symbolTable[name] = "int";
         unique_ptr<ASTNode> init = nullptr;
         if (currentToken.type == TOKEN_ASSIGN_OP) {
             advance();
@@ -116,7 +115,7 @@ unique_ptr<BlockNode> parse_program() {
 
 void printSymbolTable() {
     std::cout << "\n=== SYMBOL TABLE ===\n";
-    for (const auto& [name, type] : symbolTable) {
+    for (const auto& [name, type] : symTable) {
         std::cout << " " << name << " : " << type << "\n";
     }
 }        
@@ -129,6 +128,12 @@ int main() {
     auto ast = parse_program();
     cout << "Parsed " << ast->statements.size() << " statements successfully!" << endl;
     ast -> print();
+    try {ast -> analyze(symTable);}
+    catch (const std::exception& e) {
+        std::cerr <<e.what() << "\n";
+        return 1;
+    }    
     printSymbolTable();
     return 0;
 }
+

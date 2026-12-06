@@ -64,7 +64,7 @@ struct Token {
 void initLexer(const std::string& source);
 Token getNextTokenFromLexer();
 
-using symbolTable = unordered_map<std::string, std::string>;
+using symbolTable = std::unordered_map<std::string, std::string>;
 
 struct ASTNode {
     virtual ~ASTNode() = default;
