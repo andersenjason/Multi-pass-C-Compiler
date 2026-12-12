@@ -5,6 +5,7 @@
 #include "Common.hpp"
 #include "IR.hpp"
 #include <unordered_map>
+#include "VM.hpp"
 
 
 using namespace std;
@@ -138,6 +139,8 @@ int main() {
     IRContext irctx;
     ast -> generateIR(irctx);
     irctx.print();
+    IRVM vm;
+    std::cout << vm.execute(irctx) << "\n";
     return 0;
 }
 
