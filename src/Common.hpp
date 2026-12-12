@@ -5,6 +5,7 @@
 #include <vector>
 #include <unordered_map>
 #include <stdexcept>
+#include "IR.hpp"
 
 
 
@@ -70,6 +71,7 @@ struct ASTNode {
     virtual ~ASTNode() = default;
     virtual void print(int indent = 0) const = 0;
     virtual std::string analyze(symbolTable& table) = 0;
+    virtual std::string generateIR(IRContext& ctx) = 0;
 };
 
 struct StatementNode : ASTNode {};
@@ -81,6 +83,7 @@ struct LiteralNode : ASTNode {
     std::string type;
     LiteralNode(std::string val, std::string type) : value(val), type(type) {}
     std::string analyze(symbolTable& table) override {return type;}
+    std::string generateIR(IRContext& ctx) override {return value;}
     void print(int indent = 0)const override {
         std::cout << std::string(indent, ' ') << "Literal(" << value <<")\n";
     }
@@ -95,6 +98,7 @@ struct VariableAccessNode : ASTNode {
     }   
     return table[name];
     }
+    std::string generateIR(IRContext& ctx) override {return name;}
     void print(int indent = 0) const override {
         std::cout << std::string(indent, ' ') << "VarAccess(" << name <<")\n";
     }
@@ -120,7 +124,26 @@ struct BinaryOpNode : ASTNode {
         }
         return leftType;
     }
-};            
+    std::string generateIR(IRContext& ctx) override {
+        std::string leftVal = left -> generateIR(ctx);
+        std::string rightVal = right -> generateIR(ctx);
+        if (op == "=") {
+            ctx.emit(IR_ASSIGN, rightVal, "", leftVal);
+            return leftVal;
+        }
+        static const std::unordered_map<std::string, IROp> opMap = {
+            {"+", IR_ADD},
+            {"-", IR_SUB},
+            {"*", IR_MUL},
+            {"/", IR_DIV},
+        };
+        auto it = opMap.find(op);
+        if (it == opMap.end()) {throw std::runtime_error("Unsupported binary operator:" + op);}
+        std::string temp = ctx.newTemp();
+        ctx.emit(it -> second, leftVal, rightVal, temp);
+        return temp;
+    }
+};
 
 
 struct VarDeclNode : ASTNode {
@@ -148,6 +171,13 @@ struct VarDeclNode : ASTNode {
         table[name] = type;
         return type;
     }
+    std::string generateIR(IRContext& ctx) override {
+        if (initializer) {
+            std::string initVal = initializer -> generateIR(ctx);
+            ctx.emit(IR_ASSIGN, initVal, "", name);
+        }
+        return name;
+    }        
 };
 
 struct ReturnNode : ASTNode {
@@ -165,7 +195,16 @@ struct ReturnNode : ASTNode {
            return expression -> analyze(table);
         }
         return "void";        
-    }     
+    }
+    std::string generateIR(IRContext& ctx) override {
+        if (expression) {
+            std::string exprVal = expression -> generateIR(ctx);
+            ctx.emit(IR_RETURN, exprVal, "", "");
+        }else{
+             ctx.emit(IR_RETURN, "", "", ""); 
+         }
+         return "";
+     }      
 };
 
 struct BlockNode : ASTNode {
@@ -184,7 +223,14 @@ struct BlockNode : ASTNode {
         }
         return "void";
     }
-        
+    std::string generateIR(IRContext& ctx) override {
+        for (const auto& stmt : statements) {
+            if (stmt) {
+                stmt -> generateIR(ctx);
+            }
+        }
+        return "";        
+    }    
 };
                      
 

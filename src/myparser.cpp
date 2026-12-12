@@ -3,6 +3,7 @@
 #include <memory>
 #include <vector>
 #include "Common.hpp"
+#include "IR.hpp"
 #include <unordered_map>
 
 
@@ -34,7 +35,7 @@ enum Precedence {
     PREC_TERM,
     PREC_FACTOR,
     PREC_PRIMARY
-};    
+};
 Precedence get_token_precedence(TokenType type) {
     if (type == TOKEN_ASSIGN_OP) {
         return PREC_ASSIGNMENT;
@@ -53,7 +54,7 @@ unique_ptr<ASTNode> parse_primary() {
         string val = currentToken.lexeme;
         advance();
         return make_unique<LiteralNode>(val, "int");
-    }    
+    }
     if(currentToken.type == TOKEN_IDENTIFIER) {
         string val = currentToken.lexeme;
         advance();
@@ -111,14 +112,14 @@ unique_ptr<BlockNode> parse_program() {
         root ->statements.push_back(parse_statement());
     }
     return root;
-}                             
+}
 
 void printSymbolTable() {
     std::cout << "\n=== SYMBOL TABLE ===\n";
     for (const auto& [name, type] : symTable) {
         std::cout << " " << name << " : " << type << "\n";
     }
-}        
+}
 
 
 int main() {
@@ -132,8 +133,11 @@ int main() {
     catch (const std::exception& e) {
         std::cerr <<e.what() << "\n";
         return 1;
-    }    
+    }
     printSymbolTable();
+    IRContext irctx;
+    ast -> generateIR(irctx);
+    irctx.print();
     return 0;
 }
 
