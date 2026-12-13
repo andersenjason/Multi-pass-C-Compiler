@@ -6,6 +6,7 @@
 #include "IR.hpp"
 #include <unordered_map>
 #include "VM.hpp"
+#include "CodeGen.hpp"
 
 
 using namespace std;
@@ -139,6 +140,8 @@ int main() {
     IRContext irctx;
     ast -> generateIR(irctx);
     irctx.print();
+    CodeGen cg;
+    cg.generate(irctx, "out.s");
     IRVM vm;
     std::cout << vm.execute(irctx) << "\n";
     return 0;
